@@ -20,6 +20,7 @@ export const DEFAULT_COLUMNS: KanbanColumn[] = [
 
 export const DEFAULT_SETTINGS: AppSettings = {
   notifyBeforeMinutes: 5,
+  autoLabels: true,
   batchSize: 40,
   batchPauseMinMin: 10,
   batchPauseMaxMin: 20,

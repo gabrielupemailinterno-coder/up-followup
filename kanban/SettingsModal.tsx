@@ -158,6 +158,11 @@ export function SettingsModal({
 
         {tab === 'envios' && (
         <section style={sectionStyle}>
+          <h3 style={h3}>Etiquetas do WhatsApp Business</h3>
+          <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', fontSize: '13px', lineHeight: 1.5, cursor: 'pointer' }}>
+            <input type="checkbox" checked={settings.autoLabels} onChange={e => setSettings({ ...settings, autoLabels: e.target.checked })} style={{ marginTop: '4px' }} />
+            <span>Etiquetar automaticamente: nome da campanha em quem recebeu, "Pediu para sair" em quem está em "Sem interesse" e "Fez pedido" a partir da etapa "Pedido feito".</span>
+          </label>
           <h3 style={h3}>Proteção da conta</h3>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
             <label style={labelStyle}>

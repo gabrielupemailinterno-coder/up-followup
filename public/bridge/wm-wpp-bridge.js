@@ -7,7 +7,8 @@
  *
  * Segurança: só responde a mensagens da própria janela, só aceita os métodos da lista abaixo
  * e recusa tudo se o rastreamento do WA-JS não estiver desligado. Todos são de LEITURA, menos
- * sendImage e sendLink, que só enviam para a conversa aberta e se o telefone conferir.
+ * sendImage e sendLink, que só enviam para a conversa aberta e se o telefone conferir, e
+ * labelChat, que só ACRESCENTA uma etiqueta do WhatsApp Business a uma conversa existente.
  * Nunca devolve conteúdo de mensagens. Nomes só saem em getGroupParticipants, quando o usuário
  * pede para salvar os membros do grupo aberto no Kanban.
  */
@@ -57,6 +58,26 @@
     var code = String((result && result.messageSendResult) || result || '')
     if (!(res && res.ack >= 1) && code !== 'OK') throw new Error('send_failed ' + code)
     return { sent: true }
+  }
+
+  var chatCache = { at: 0, byKey: {} }
+  /** Conversa existente de um telefone (resolve o identificador interno "@lid"). */
+  async function findChat(wanted) {
+    var w = W()
+    if (!chatCache.byKey[wanted] && Date.now() - chatCache.at > 30000) {
+      var chats = await w.chat.list({ onlyUsers: true })
+      var byKey = {}
+      for (var i = 0; i < chats.length; i++) {
+        var id = chats[i].id
+        var phone = id.server === 'c.us' ? id.user : ''
+        if (id.server === 'lid') {
+          try { var e = await w.contact.getPnLidEntry(id._serialized); phone = e && e.phoneNumber ? e.phoneNumber.id : '' } catch (err) { phone = '' }
+        }
+        if (phone) byKey[phoneKey(phone)] = chats[i]
+      }
+      chatCache = { at: Date.now(), byKey: byKey }
+    }
+    return chatCache.byKey[wanted] || null
   }
 
   var methods = {
@@ -151,6 +172,34 @@
           ? { buttons: [{ url: url, text: label }], linkPreview: false, waitForAck: true }
           : { linkPreview: true, waitForAck: true }
       ))
+    },
+
+    /** Acrescenta uma etiqueta (criando se faltar) à conversa do telefone. Nunca remove. */
+    labelChat: async function (args) {
+      var w = W()
+      var name = String((args && args.label) || '').trim()
+      var wanted = phoneKey(args && args.phone)
+      if (!name || name.length > 25 || wanted.length < 10) throw new Error('invalid_label')
+      if (!w.labels || !w.labels.addOrRemoveLabels) throw new Error('labels_unavailable')
+      var chat = await findChat(wanted)
+      if (!chat) throw new Error('no_chat')
+      var find = async function () {
+        var all = await w.labels.getAllLabels()
+        return all.filter(function (l) { return String(l.name).trim().toLowerCase() === name.toLowerCase() })[0]
+      }
+      try {
+        var label = await find()
+        if (!label) {
+          await w.labels.addNewLabel(name)
+          for (var i = 0; i < 8 && !label; i++) { await sleep(500); label = await find() }
+        }
+        if (!label) throw new Error('not_created')
+        var has = (chat.labels || []).map(String).indexOf(String(label.id)) >= 0
+        if (!has) await w.labels.addOrRemoveLabels([chat.id._serialized], [{ labelId: String(label.id), type: 'add' }])
+      } catch (e) {
+        throw new Error('labels_unavailable ' + String((e && e.message) || e))
+      }
+      return { labeled: true }
     },
 
     /** O número tem WhatsApp? Consulta o servidor, então tem cache, intervalo mínimo e teto. */

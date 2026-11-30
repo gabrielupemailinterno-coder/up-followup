@@ -7,6 +7,7 @@ import type { AppSettings, Campaign, KanbanBoard, KanbanCard, KanbanColumn } fro
 import { phoneKey } from './groupImport'
 import { extractVariables, realName, renderTemplate } from './templates'
 import { blockedKeys } from './optOut'
+import { isTestCampaign, labelForCampaign } from './labels'
 
 export interface PreviewInput {
   campaign: Campaign
@@ -149,6 +150,7 @@ export function buildCampaignPreview(input: PreviewInput): CampaignPreview {
         : 'A etapa de destino não vale para nenhum destes contatos: nenhum card será movido.'
       : 'Os cards não mudam de etapa.',
     `Marca o card com a tag "Recebeu: ${c.name}".`,
+    ...(settings.autoLabels && !isTestCampaign(c.name) ? [`Coloca a etiqueta "${labelForCampaign(c.name)}" no WhatsApp Business.`] : []),
     `Pausa sozinha depois de ${settings.maxConsecutiveFailures} falhas seguidas ou aviso de restrição.`,
   ]
 

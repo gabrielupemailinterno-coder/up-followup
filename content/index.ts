@@ -6,6 +6,7 @@
 import { FloatingButton } from './FloatingButton'
 import { fontFaceCss } from '../src/theme'
 import { wppCall } from '../src/wpp'
+import { startLabelSync } from './labelSync'
 
 /** @font-face precisa estar no documento principal (não funciona dentro do Shadow DOM). */
 function injectFonts() {
@@ -21,6 +22,7 @@ function mountOnce() {
   if (!document.getElementById('app')) return false
   injectFonts()
   FloatingButton.mount()
+  startLabelSync()
   return true
 }
 
